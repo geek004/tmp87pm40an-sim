@@ -23,34 +23,43 @@
 
     initPromise = (async () => {
       const badge = document.getElementById("globalExecStatus");
-      if (badge) badge.textContent = "LOADING PYTHON...";
+      try {
+        if (badge) badge.textContent = "LOADING PYODIDE...";
 
-      await loadScript("https://cdn.jsdelivr.net/pyodide/v0.27.2/full/pyodide.js");
-      pyodide = await window.loadPyodide();
+        await loadScript("https://cdn.jsdelivr.net/pyodide/v0.27.2/full/pyodide.js");
+        if (badge) badge.textContent = "INIT WASM...";
+        pyodide = await window.loadPyodide();
 
-      // Create virtual filesystem directories
-      pyodide.FS.mkdirTree("/app/sim");
-      pyodide.FS.mkdirTree("/app/firmware");
+        // Create virtual filesystem directories
+        pyodide.FS.mkdirTree("/app/sim");
+        pyodide.FS.mkdirTree("/app/firmware");
 
-      const files = [
-        "sim/__init__.py",
-        "sim/isa.py",
-        "sim/memory.py",
-        "sim/peripherals.py",
-        "sim/cpu.py",
-        "sim/assembler.py",
-        "sim/board_lg.py",
-        "firmware/experimental_wash_test.asm",
-      ];
+        if (badge) badge.textContent = "LOADING MCU FILES...";
+        const files = [
+          "sim/__init__.py",
+          "sim/isa.py",
+          "sim/memory.py",
+          "sim/peripherals.py",
+          "sim/cpu.py",
+          "sim/assembler.py",
+          "sim/board_lg.py",
+          "firmware/experimental_wash_test.asm",
+        ];
 
-      await Promise.all(
-        files.map(async (f) => {
-          const res = await fetch("../" + f);
-          if (!res.ok) throw new Error("Failed to fetch " + f);
-          const txt = await res.text();
-          pyodide.FS.writeFile("/app/" + f, txt);
-        })
-      );
+        await Promise.all(
+          files.map(async (f) => {
+            const res = await fetch("../" + f);
+            if (!res.ok) {
+              if (f.endsWith("__init__.py")) {
+                pyodide.FS.writeFile("/app/" + f, "");
+                return;
+              }
+              throw new Error(`HTTP ${res.status} fetching ${f}`);
+            }
+            const txt = await res.text();
+            pyodide.FS.writeFile("/app/" + f, txt);
+          })
+        );
 
       await pyodide.runPythonAsync(`
 import sys, json
@@ -177,6 +186,13 @@ class BrowserEngine:
 BROWSER_ENGINE = BrowserEngine()
       `);
       return pyodide;
+      } catch (err) {
+        if (badge) {
+          badge.textContent = "BOOT ERR: " + err.message;
+          badge.className = "exec-badge fault";
+        }
+        throw err;
+      }
     })();
 
     return initPromise;
