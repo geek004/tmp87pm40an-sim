@@ -38,13 +38,30 @@ const PHASE_NAMES = {
 const hex2 = (v) => "0x" + (v & 0xFF).toString(16).toUpperCase().padStart(2, "0");
 const hex4 = (v) => "0x" + (v & 0xFFFF).toString(16).toUpperCase().padStart(4, "0");
 
+let useStaticPyodide = window.location.hostname.endsWith("github.io") || window.location.protocol === "file:";
+
 async function api(path, method = "GET", body = null) {
+  if (useStaticPyodide) {
+    return await window.PyodideSimBridge.call(path, body);
+  }
   const opts = { method, headers: { "Content-Type": "application/json" } };
   if (body !== null) opts.body = JSON.stringify(body);
-  const res = await fetch(path, opts);
-  const data = await res.json();
-  if (!res.ok) throw new Error(data.error || "API Error");
-  return data;
+  try {
+    const res = await fetch(path, opts);
+    if (res.status === 404 || res.status === 405) {
+      useStaticPyodide = true;
+      return await window.PyodideSimBridge.call(path, body);
+    }
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "API Error");
+    return data;
+  } catch (err) {
+    if (err instanceof TypeError) {
+      useStaticPyodide = true;
+      return await window.PyodideSimBridge.call(path, body);
+    }
+    throw err;
+  }
 }
 
 function getGlobalExecState(cpu) {
