@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TMP87PM40AN Workstation · LG 6870ER9001A-0 Simulator</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="ws-title">TMP87PM40AN HARDWARE WORKSTATION</span>
+      <span class="ws-sub mono">TLCS-870 · SDIP-64 · 32KB OTP · 1KB RAM · 8MHz</span>
+      <span class="tag-warn">EXPERIMENTAL TEST FIRMWARE (NOT ORIGINAL LG ROM)</span>
+    </div>
+    <div class="controls">
+      <button id="btnRun" class="btn btn-run">Run</button>
+      <button id="btnPause" class="btn" disabled>Pause</button>
+      <button id="btnStep" class="btn">Step 1</button>
+      <button id="btnStep25" class="btn">Step 25</button>
+      <button id="btnReset" class="btn btn-reset">Reset</button>
+      <select id="selSpeed" title="Steps per tick">
+        <option value="1">1 instr/tick</option>
+        <option value="10" selected>10 instr/tick</option>
+        <option value="50">50 instr/tick</option>
+      </select>
+    </div>
+  </header>
+
+  <nav class="main-nav">
+    <button class="nav-btn active" data-view="overview">Workstation Overview</button>
+    <button class="nav-btn" data-view="debugger">CPU &amp; Debugger</button>
+    <button class="nav-btn" data-view="memory">Memory &amp; SFRs</button>
+    <button class="nav-btn" data-view="peripherals">Peripherals &amp; Events</button>
+    <button class="nav-btn" data-view="firmware">Firmware Editor</button>
+    <div class="nav-status mono">
+      <span>EXEC: <strong id="globalExecStatus" class="exec-badge">PAUSED</strong></span>
+      <span>PC: <strong id="navPC">0x8000</strong></span>
+      <span>CYC: <strong id="navCycles">0</strong> (<span id="navTime">0.00 µs</span>)</span>
+    </div>
+  </nav>
+
+  <!-- VIEW 1: WORKSTATION OVERVIEW (24% | 44% | 32%) -->
+  <section id="view-overview" class="view active">
+    <div class="ws-grid">
+      <!-- LEFT (24%): Inputs & MCU Controls -->
+      <div class="col-panel">
+        <div class="panel-hdr">
+          <span>INPUTS &amp; MCU CONTROLS</span>
+          <span class="mono muted">LG 6870ER9001A-0</span>
+        </div>
+
+        <div class="blk">
+          <div class="blk-hdr">Push Buttons [CONFIRMED] &rarr; P1 [HYPOTHETICAL]</div>
+          <div class="btn-row">
+            <button id="btnBoardStart" class="hw-btn" title="Click to toggle START (P1.0)">START (P1.0): REL</button>
+            <button id="btnBoardProg" class="hw-btn" title="Click to toggle PROG (P1.1)">PROG (P1.1): REL</button>
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-lbl"><span>Rotary Selector [CONFIRMED]</span><strong id="lblRotary" class="mono">POS 1</strong></div>
+            <input id="rngRotary" type="range" min="1" max="12" value="1" />
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-lbl"><span>Pressostat AIN0 [HYPOTHETICAL]</span><strong id="lblWater" class="mono">0.80 V</strong></div>
+            <input id="rngWater" type="range" min="0" max="5" step="0.1" value="0.8" />
+          </div>
+        </div>
+
+        <div class="blk diag-blk">
+          <div class="blk-hdr">
+            <span>DIAGNOSTIC TEST MODE (DIRECT GPIO)</span>
+            <span class="tag-m">TEST ONLY</span>
+          </div>
+          <div class="diag-row">
+            <button class="diag-btn mono" data-port="0" data-bit="0">P0.0</button>
+            <button class="diag-btn mono" data-port="0" data-bit="1">P0.1</button>
+            <button class="diag-btn mono" data-port="0" data-bit="2">P0.2</button>
+            <button class="diag-btn mono" data-port="0" data-bit="3">P0.3</button>
+            <button class="diag-btn mono" data-port="4" data-bit="7">P4.7</button>
+          </div>
+        </div>
+
+        <div class="blk">
+          <div class="blk-hdr">Input Pin Monitor</div>
+          <div id="inputPinList" class="kv-list mono"></div>
+        </div>
+
+        <div class="blk">
+          <div class="blk-hdr">CPU Execution Summary</div>
+          <div class="kv-list mono">
+            <div><span>Exec State</span><strong id="ovExec">PAUSED</strong></div>
+            <div><span>Firmware Phase</span><strong id="ovPhase">INIT</strong></div>
+            <div><span>PC / SP</span><strong id="ovPCSP">0x8000 / 0x043F</strong></div>
+            <div><span>Instruction</span><strong id="ovOp" class="blue">RESET</strong></div>
+            <div><span>Cycles / Time</span><strong id="ovCyc">0 / 0.00 µs</strong></div>
+          </div>
+          <div id="ovFlags" class="flags-strip"></div>
+        </div>
+      </div>
+
+      <!-- CENTRE (44%): Interactive TMP87PM40AN SDIP-64 Package + Pin Inspector -->
+      <div class="col-panel">
+        <div class="panel-hdr">
+          <span>TOSHIBA TMP87PM40AN (SDIP-64)</span>
+          <span class="tag-c">IC1 · CONFIRMED</span>
+        </div>
+
+        <div class="sdip-wrap">
+          <div class="sdip-col left" id="sdipLeft"></div>
+          <div class="sdip-body">
+            <div class="sdip-notch"></div>
+            <div class="sdip-dot" title="Pin 1"></div>
+            <div class="sdip-vendor">TOSHIBA</div>
+            <div class="sdip-part">TMP87PM40AN</div>
+            <div class="sdip-sub">TLCS-870 · 8-BIT</div>
+            <div class="sdip-meta mono">
+              <div>ROM: 32KB OTP</div>
+              <div>RAM: 1KB</div>
+              <div>CLK: 8MHz</div>
+              <div>I/O: 56 LINES</div>
+            </div>
+            <div class="sdip-phase mono" id="mcuPhaseBox">PHASE: INIT</div>
+          </div>
+          <div class="sdip-col right" id="sdipRight"></div>
+        </div>
+
+        <div class="blk pin-insp-blk">
+          <div class="blk-hdr">
+            <span>PIN INSPECTOR</span>
+            <span id="pinConfBadge" class="tag-m">SELECT A PIN</span>
+          </div>
+          <div id="pinInspectorGrid" class="pin-insp-grid mono">
+            <div class="muted">Click any of the 64 pins on the SDIP-64 package to inspect datasheet function, direction, logic state, SFR register, and board connection.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT (32%): Hardware Output Monitor + Signal-Flow Inspector -->
+      <div class="col-panel">
+        <div class="panel-hdr">
+          <span>HARDWARE OUTPUT MONITOR</span>
+          <span class="tag-c">ULN2004A + RELAYS</span>
+        </div>
+
+        <div class="blk">
+          <div class="blk-hdr">7-Segment Display &amp; Status LEDs [CONFIRMED]</div>
+          <div class="disp-wrap">
+            <div class="seg7 mono" id="segDisplay">P</div>
+            <div class="ind-list mono">
+              <div class="ind-item"><span class="ind-sq" id="ledHeartbeat"></span> Heartbeat LED (P4.7 [H])</div>
+              <div class="ind-item"><span class="ind-sq" id="ledBuzzer"></span> Buzzer Output (P0.5 [H])</div>
+              <div class="ind-item"><span class="ind-sq" id="ledInterlock"></span> Motor Interlock Fault</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="blk">
+          <div class="blk-hdr">Relays &amp; Loads (Click row to inspect Signal Flow)</div>
+          <div id="relaysList" class="relays-list"></div>
+        </div>
+
+        <div class="blk">
+          <div class="blk-hdr">
+            <span>SIGNAL-FLOW INSPECTOR</span>
+            <span id="sfTargetName" class="mono blue">K1_VALVE</span>
+          </div>
+          <div id="signalFlowChain" class="sf-chain"></div>
+          <div id="signalFlowDetail" class="sf-detail mono">Click any stage above to inspect technical details.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- COLLAPSIBLE BOTTOM WORKSPACE: WAVEFORM MONITOR -->
+    <div class="waveform-dock">
+      <div class="wf-hdr" id="btnToggleWaveform">
+        <span>&#9660; WAVEFORM &amp; LOGIC ANALYZER (LIVE SIMULATOR TRACE)</span>
+        <span class="mono muted" id="wfSampleCount">0 samples</span>
+      </div>
+      <div id="wfBody" class="wf-body">
+        <div class="wf-toolbar">
+          <button id="btnWfCapture" class="btn">Pause Capture</button>
+          <button id="btnWfClear" class="btn">Clear Trace</button>
+          <label class="mono">Zoom:
+            <select id="selWfZoom">
+              <option value="0.5">0.5x</option>
+              <option value="1" selected>1x</option>
+              <option value="2">2x</option>
+              <option value="4">4x</option>
+            </select>
+          </label>
+          <label class="mono">Trigger:
+            <select id="selWfTrigger">
+              <option value="none">None</option>
+              <option value="D0_rise">D0 ↑ (K1 Valve)</option>
+              <option value="D0_fall">D0 ↓ (K1 Valve)</option>
+              <option value="D4_fall">D4 ↓ (START)</option>
+              <option value="D5_rise">D5 ↑ (HB LED)</option>
+            </select>
+          </label>
+          <label class="mono">Scroll:
+            <input id="rngWfScroll" type="range" min="0" max="100" value="100" style="width:90px" />
+          </label>
+          <button id="btnRunValidation" class="btn btn-run">Run Validation Scenario</button>
+          <span id="wfCursorInfo" class="mono muted" style="margin-left:auto">Cursor: move over trace</span>
+        </div>
+        <div class="wf-split">
+          <div id="wfActivityTable" class="wf-activity mono"></div>
+          <div class="wf-canvas-wrap">
+            <canvas id="wfCanvas" width="980" height="230"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 2: CPU & DEBUGGER -->
+  <section id="view-debugger" class="view">
+    <div class="two-col">
+      <div class="col-panel">
+        <div class="panel-hdr"><span>TLCS-870 REGISTERS &amp; PSW FLAGS</span></div>
+        <div class="kv-list mono">
+          <div><span>PC</span><strong id="regPC">0x8000</strong></div>
+          <div><span>SP</span><strong id="regSP">0x043F</strong></div>
+          <div><span>IX / IY</span><strong id="regIXIY">0x0000 / 0x0000</strong></div>
+          <div><span>Cycles / Time</span><strong id="cpuCyclesTime">0 / 0.00 µs</strong></div>
+        </div>
+        <div id="flagsRow" class="flags-strip"></div>
+        <div class="blk-hdr">8-bit Working Registers (Active Bank)</div>
+        <div id="regsGrid" class="regs-grid mono"></div>
+        <div class="blk-hdr">16-bit Register Pairs</div>
+        <div id="regs16Grid" class="regs-grid mono"></div>
+      </div>
+      <div class="col-panel">
+        <div class="panel-hdr"><span>LIVE DISASSEMBLY (AT PC)</span></div>
+        <div id="disasmView" class="disasm-box mono"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 3: MEMORY & SFRs -->
+  <section id="view-memory" class="view">
+    <div class="two-col">
+      <div class="col-panel">
+        <div class="panel-hdr">
+          <span>SPECIAL FUNCTION REGISTERS (0x0000–0x003F)</span>
+          <span class="mono muted"><span class="tag-c">C</span> VERIFIED &nbsp; <span class="tag-m">M</span> MODEL</span>
+        </div>
+        <div id="sfrTable" class="sfr-grid mono"></div>
+      </div>
+      <div class="col-panel">
+        <div class="panel-hdr"><span>INTERNAL 1 KB RAM (0x0040–0x043F)</span></div>
+        <pre id="ramDump" class="hex-dump mono"></pre>
+        <div class="panel-hdr" style="margin-top:6px"><span>32 KB OTP ROM (AROUND PC)</span></div>
+        <pre id="romDump" class="hex-dump mono"></pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 4: PERIPHERALS & EVENTS -->
+  <section id="view-peripherals" class="view">
+    <div class="two-col">
+      <div class="col-panel">
+        <div class="panel-hdr"><span>ON-CHIP PERIPHERALS</span></div>
+        <div id="periphPanel" class="periph-list mono"></div>
+      </div>
+      <div class="col-panel">
+        <div class="panel-hdr"><span>PERIPHERAL &amp; INTERRUPT EVENT LOG</span></div>
+        <div id="eventLog" class="event-box mono"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 5: FIRMWARE EDITOR -->
+  <section id="view-firmware" class="view">
+    <div class="col-panel">
+      <div class="panel-hdr">
+        <span>EXPERIMENTAL TLCS-870 FIRMWARE EDITOR &amp; ASSEMBLER</span>
+        <div class="controls">
+          <span id="asmMsg" class="mono"></span>
+          <button id="btnAssemble" class="btn btn-run">Assemble &amp; Load to 32KB OTP ROM</button>
+        </div>
+      </div>
+      <textarea id="asmEditor" spellcheck="false"></textarea>
+    </div>
+  </section>
+
+  <script src="app.js"></script>
+</body>
+</html>
